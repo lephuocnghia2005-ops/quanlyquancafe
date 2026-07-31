@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Coffee House - Hệ Thống Quản Lý Thông Minh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#f8f6f0] text-gray-800 antialiased selection:bg-amber-500 selection:text-white" x-data="cafeApp()">
+
+    <!-- ================= 0. MÀN HÌNH ĐĂNG NHẬP RIÊNG CHO MỖI VAI TRÒ ================= -->
+    <div x-show="!isLoggedIn" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#2C1810] via-[#3A2218] to-[#1a0f0a] px-4">
+        <div class="max-w-md w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 border border-white/20 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex bg-amber-500 text-[#2C1810] p-3.5 rounded-2xl shadow-md">
+                    <i class="fa-solid fa-mug-hot text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-[#2C1810]">LUXURY COFFEE</h2>
+                <p class="text-xs text-gray-500">Vui lòng đăng nhập để truy cập hệ thống phù hợp</p>
+            </div>
+
+            <!-- Form Đăng Nhập -->
+            <form @submit.prevent="handleLogin" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Chọn vai trò truy cập</label>
+                    <select x-model="loginRole" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition cursor-pointer">
+                        <option value="customer">☕ Khách hàng (Xem thực đơn & Đặt món)</option>
+                        <option value="cashier">💵 Nhân viên thu ngân (Lập hóa đơn & Thanh toán)</option>
+                        <option value="barista">🧊 Nhân viên pha chế (Xử lý đơn hàng)</option>
+                        <option value="manager">👑 Quản lý / Chủ cửa hàng (Hệ thống quản trị)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tên đăng nhập / Email</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400"><i class="fa-solid fa-user text-xs"></i></span>
+                        <input type="text" x-model="loginUsername" placeholder="Nhập tài khoản..." required class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Mật khẩu bảo mật</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400"><i class="fa-solid fa-lock text-xs"></i></span>
+                        <input type="password" x-model="loginPassword" placeholder="••••••••" required class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-[#2C1810] text-white py-3.5 rounded-xl font-bold text-sm hover:bg-amber-900 transition shadow-lg flex items-center justify-center gap-2 mt-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập Hệ Thống
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= HỆ THỐNG CHÍNH (SAU KHI ĐĂNG NHẬP) ================= -->
+    <div x-show="isLoggedIn" class="min-h-screen flex flex-col justify-between">
+        <div>
+            <!-- Top Navigation Bar -->
+            <header class="bg-gradient-to-r from-[#2C1810] to-[#4A2E1B] text-white shadow-lg sticky top-0 z-50 backdrop-blur-md bg-opacity-95">
+                <div class="container mx-auto px-6 py-3.5 flex flex-wrap justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-amber-500 text-[#2C1810] p-2.5 rounded-xl shadow-md flex items-center justify-center">
+                            <i class="fa-solid fa-mug-hot text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg tracking-wide">LUXURY COFFEE</h1>
+                            <p class="text-xs text-amber-200/80">Hệ thống quản lý & vận hành toàn diện</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4 bg-black/20 px-4 py-2 rounded-2xl border border-white/10 shadow-inner mt-2 sm:mt-0">
+                        <div class="flex items-center space-x-2 text-amber-300">
+                            <i class="fa-solid fa-user-shield text-sm"></i>
+                            <span class="text-xs font-semibold uppercase tracking-wider" x-text="getRoleDisplayName()"></span>
+                        </div>
+                        <button @click="logout" class="bg-rose-500/80 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Container -->
+            <main class="container mx-auto px-4 sm:px-6 py-8">
+
+                <!-- ================= 1. GIAO DIỆN KHÁCH HÀNG ================= -->
+                <div x-show="currentRole === 'customer'" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-amber-900/5">
+                        <div>
+                            <h2 class="text-xl font-bold text-[#2C1810] flex items-center">
+                                <i class="fa-solid fa-book-open text-amber-600 mr-2.5"></i> Thực Đơn & Trải Nghiệm Mua Sắm
+                            </h2>
+                            <p class="text-xs text-gray-500 mt-0.5">Khám phá các thức uống đậm vị và tích điểm thành viên đổi quà</p>
+                        </div>
+                        <div class="flex space-x-2 bg-gray-100 p-1 rounded-xl">
+                            <button @click="customerTab = 'menu'" :class="customerTab === 'menu' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-4 py-2 rounded-lg font-semibold text-xs transition">Thực đơn</button>
+                            <button @click="customerTab = 'history'" :class="customerTab === 'history' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-4 py-2 rounded-lg font-semibold text-xs transition">Lịch sử & Tích điểm</button>
+                        </div>
+                    </div>
+
+                    <div x-show="customerTab === 'menu'" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <template x-for="item in menuList" :key="item.id">
+                                <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition duration-300 border border-gray-100 overflow-hidden flex flex-col justify-between group">
+                                    <div class="relative h-44 overflow-hidden bg-gray-100">
+                                        <img :src="item.image" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                        <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" x-text="item.category"></span>
+                                    </div>
+                                    <div class="p-5 flex flex-col flex-1 justify-between">
+                                        <div>
+                                            <h3 class="font-bold text-gray-800 text-base group-hover:text-amber-700 transition" x-text="item.name"></h3>
+                                            <div class="mt-2 flex items-baseline justify-between">
+                                                <span class="text-base font-extrabold text-[#2C1810]" x-text="item.price.toLocaleString() + ' đ'"></span>
+                                                <span class="text-xs font-medium" :class="item.status === 'available' ? 'text-emerald-600' : 'text-rose-500 font-bold'" x-text="item.status === 'available' ? '● Còn nguyên liệu' : '✕ Tạm hết'"></span>
+                                            </div>
+                                        </div>
+                                        <button @click="addToCart(item)" :disabled="item.status !== 'available'" class="mt-4 w-full bg-[#2C1810] text-white py-2.5 rounded-xl font-semibold text-xs hover:bg-amber-900 disabled:bg-gray-200 disabled:text-gray-400 transition shadow-sm flex items-center justify-center gap-2">
+                                            <i class="fa-solid fa-cart-plus"></i> Chọn món
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit space-y-5 sticky top-24">
+                            <div class="bg-gradient-to-r from-amber-500 to-amber-600 text-white p-4 rounded-2xl shadow-sm flex items-center justify-between">
+                                <div>
+                                    <p class="text-[11px] font-semibold uppercase tracking-wider opacity-90">Điểm tích lũy hiện có</p>
+                                    <p class="text-xl font-extrabold mt-0.5" x-text="userPoints + ' điểm'"></p>
+                                </div>
+                                <div class="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                                    <i class="fa-solid fa-award text-xl text-amber-100"></i>
+                                </div>
+                            </div>
+
+                            <h3 class="font-bold text-base text-gray-800 border-b pb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-basket-shopping text-amber-600 mr-2"></i> Giỏ Hàng Của Bạn</span>
+                                <span class="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold" x-text="cart.length + ' món'"></span>
+                            </h3>
+                            
+                            <div class="divide-y max-h-36 overflow-y-auto pr-1 space-y-3">
+                                <template x-if="cart.length === 0">
+                                    <div class="text-center py-4">
+                                        <i class="fa-solid fa-mug-saucer text-2xl text-gray-300 mb-1"></i>
+                                        <p class="text-gray-400 text-xs">Giỏ hàng đang trống.</p>
+                                    </div>
+                                </template>
+                                <template x-for="(cartItem, index) in cart" :key="index">
+                                    <div class="pt-2 flex justify-between items-start text-xs gap-3">
+                                        <div class="flex-1">
+                                            <p class="font-bold text-gray-800" x-text="cartItem.name"></p>
+                                            <p class="text-amber-700 font-semibold mt-0.5" x-text="(cartItem.price * cartItem.quantity).toLocaleString() + ' đ'"></p>
+                                        </div>
+                                        <div class="flex flex-col items-end justify-between h-full space-y-2">
+                                            <button @click="removeFromCart(index)" class="text-rose-400 hover:text-rose-600 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                            <span class="bg-gray-100 font-bold px-2 py-0.5 rounded text-gray-700" x-text="'x' + cartItem.quantity"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="space-y-2 pt-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Chọn mã ưu đãi có sẵn:</label>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <template x-for="coupon in availableCoupons" :key="coupon.code">
+                                        <button @click="selectCoupon(coupon, 'customer')" 
+                                                :class="appliedCoupon && appliedCoupon.code === coupon.code ? 'bg-amber-600 text-white border-amber-600 shadow' : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'"
+                                                class="border rounded-xl py-2 px-1 text-center transition flex flex-col items-center justify-center">
+                                            <span class="text-[11px] font-extrabold" x-text="coupon.code"></span>
+                                            <span class="text-[9px] opacity-80" x-text="coupon.type === 'fixed' ? '-' + (coupon.value/1000) + 'k' : '-' + coupon.value + '%'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                                <template x-if="appliedCoupon">
+                                    <div class="flex justify-between items-center bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 mt-2">
+                                        <span><i class="fa-solid fa-tag mr-1"></i> Đã chọn: <span x-text="appliedCoupon.code"></span> (-<span x-text="discountAmount.toLocaleString()"></span>đ)</span>
+                                        <button @click="appliedCoupon = null" class="text-rose-500 font-bold ml-2">✕</button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- PHƯƠNG THỨC THANH TOÁN CHO KHÁCH HÀNG (ĐÃ ĐỔI THÀNH "TIỀN MẶT") -->
+                            <div class="space-y-2 pt-2 border-t">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Phương thức thanh toán:</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button @click="customerPaymentMethod = 'cash'" :class="customerPaymentMethod === 'cash' ? 'bg-[#2C1810] text-white border-[#2C1810]' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'" class="border py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-money-bill-wave text-amber-500"></i> Tiền mặt
+                                    </button>
+                                    <button @click="customerPaymentMethod = 'transfer'" :class="customerPaymentMethod === 'transfer' ? 'bg-[#2C1810] text-white border-[#2C1810]' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'" class="border py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-qrcode text-amber-500"></i> Chuyển khoản QR
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- HIỂN THỊ MÃ QR NẾU KHÁCH CHỌN CHUYỂN KHOẢN -->
+                            <template x-if="customerPaymentMethod === 'transfer'">
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-center space-y-1.5 animate-fadeIn">
+                                    <p class="text-[11px] font-bold text-amber-900">Quét mã QR để thanh toán đơn hàng</p>
+                                    <div class="bg-white p-2 w-28 h-28 mx-auto rounded-lg shadow-inner flex items-center justify-center border">
+                                        <i class="fa-solid fa-qrcode text-5xl text-gray-800"></i>
+                                    </div>
+                                    <p class="text-[10px] text-gray-600">Nội dung CK: <span class="font-bold text-amber-900">TT COFFEE [Số Điện Thoại]</span></p>
+                                </div>
+                            </template>
+
+                            <div class="border-t pt-3 space-y-2 text-xs">
+                                <div class="flex justify-between items-center text-gray-500">
+                                    <span>Tạm tính:</span>
+                                    <span class="font-semibold text-gray-800" x-text="cartTotal.toLocaleString() + ' đ'"></span>
+                                </div>
+                                <template x-if="appliedCoupon">
+                                    <div class="flex justify-between items-center text-rose-600">
+                                        <span>Giảm giá:</span>
+                                        <span class="font-semibold" x-text="'- ' + discountAmount.toLocaleString() + ' đ'"></span>
+                                    </div>
+                                </template>
+                                <div class="flex justify-between items-center text-sm pt-2 border-t font-extrabold">
+                                    <span class="text-gray-800">Tổng thanh toán:</span>
+                                    <span class="text-amber-900 text-base" x-text="finalTotal.toLocaleString() + ' đ'"></span>
+                                </div>
+
+                                <button @click="checkoutCustomer" :disabled="cart.length === 0" class="w-full bg-emerald-700 text-white py-3 rounded-xl font-bold text-xs hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-400 transition shadow-md flex items-center justify-center gap-2 mt-2">
+                                    <i class="fa-solid fa-circle-check"></i> Xác Nhận Đặt Hàng Ngay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="customerTab === 'history'" class="bg-white p-6 rounded-2xl shadow-sm space-y-5 border border-gray-100">
+                        <h3 class="font-bold text-lg text-gray-800">Lịch Sử Đơn Hàng & Thẻ Thành Viên</h3>
+                        <div class="divide-y">
+                            <template x-for="order in orders" :key="order.id">
+                                <div class="py-4 flex justify-between items-center">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-bold text-amber-900" x-text="'#' + order.id"></span>
+                                            <span class="text-xs text-gray-400" x-text="order.date"></span>
+                                            <span class="text-[10px] bg-gray-100 px-2 py-0.5 rounded font-semibold text-gray-600" x-text="order.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'"></span>
+                                        </div>
+                                        <p class="text-sm font-medium text-gray-700 mt-1" x-text="order.itemsSummary"></p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-extrabold text-gray-900 text-base" x-text="order.total.toLocaleString() + ' đ'"></p>
+                                        <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/50 inline-block mt-1" x-text="'+' + order.pointsEarned + ' điểm'"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 2. GIAO DIỆN THU NGÂN ================= -->
+                <div x-show="currentRole === 'cashier'" class="space-y-6">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        <h2 class="text-xl font-bold text-[#2C1810] flex items-center">
+                            <i class="fa-solid fa-cash-register text-amber-600 mr-2.5"></i> Quầy Thu Ngân & Lập Hóa Đơn Trực Tiếp
+                        </h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                            <h3 class="font-bold text-xs uppercase tracking-wider text-gray-400">Danh Mục Thực Đơn</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[520px] overflow-y-auto pr-1">
+                                <template x-for="item in menuList" :key="item.id">
+                                    <div @click="item.status === 'available' && addToCashierCart(item)" 
+                                         :class="item.status !== 'available' ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'cursor-pointer hover:border-amber-500 hover:bg-amber-50/30'"
+                                         class="border border-gray-100 p-3.5 rounded-xl transition flex flex-col justify-between group">
+                                        <div>
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-[9px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-bold uppercase" x-text="item.category"></span>
+                                                <span class="text-[10px] font-bold" :class="item.status === 'available' ? 'text-emerald-600' : 'text-rose-500'" x-text="item.status === 'available' ? 'Còn hàng' : 'Hết'"></span>
+                                            </div>
+                                            <p class="font-bold text-sm text-gray-800 group-hover:text-amber-900 mt-1" x-text="item.name"></p>
+                                        </div>
+                                        <p class="text-xs font-extrabold text-amber-700 mt-3" x-text="item.price.toLocaleString() + ' đ'"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4 h-fit sticky top-24">
+                            <h3 class="font-bold text-base text-gray-800 border-b pb-3 flex justify-between items-center">
+                                <span>Hóa Đơn Tại Quầy</span>
+                                <span class="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold" x-text="cashierCart.length + ' món'"></span>
+                            </h3>
+
+                            <div class="divide-y max-h-36 overflow-y-auto space-y-2 pr-1">
+                                <template x-if="cashierCart.length === 0">
+                                    <p class="text-gray-400 text-xs text-center py-4">Chưa chọn món nào vào hóa đơn.</p>
+                                </template>
+                                <template x-for="(item, idx) in cashierCart" :key="idx">
+                                    <div class="pt-2 text-xs flex justify-between items-center">
+                                        <div>
+                                            <p class="font-bold text-gray-800" x-text="item.name"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-gray-500 font-semibold" x-text="'x' + item.quantity"></span>
+                                            <p class="font-bold text-amber-900" x-text="(item.price * item.quantity).toLocaleString() + ' đ'"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="space-y-2 pt-2">
+                                <label class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider">Chọn mã ưu đãi nhanh:</label>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <template x-for="coupon in availableCoupons" :key="coupon.code">
+                                        <button @click="selectCoupon(coupon, 'cashier')" 
+                                                :class="cashierAppliedCoupon && cashierAppliedCoupon.code === coupon.code ? 'bg-amber-600 text-white border-amber-600 shadow' : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'"
+                                                class="border rounded-xl py-1.5 px-1 text-center transition flex flex-col items-center justify-center">
+                                            <span class="text-[11px] font-extrabold" x-text="coupon.code"></span>
+                                            <span class="text-[9px] opacity-80" x-text="coupon.type === 'fixed' ? '-' + (coupon.value/1000) + 'k' : '-' + coupon.value + '%'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                                <template x-if="cashierAppliedCoupon">
+                                    <div class="flex justify-between items-center bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg text-xs font-semibold border border-emerald-200 mt-1">
+                                        <span>Mã: <span x-text="cashierAppliedCoupon.code"></span> (-<span x-text="cashierDiscountAmount.toLocaleString()"></span>đ)</span>
+                                        <button @click="cashierAppliedCoupon = null" class="text-rose-500 font-bold">✕</button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="space-y-1.5 pt-2 border-t">
+                                <label class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider">Phương thức thanh toán</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button @click="paymentMethod = 'cash'" :class="paymentMethod === 'cash' ? 'bg-[#2C1810] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="py-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+                                        <i class="fa-solid fa-money-bill-wave"></i> Tiền mặt
+                                    </button>
+                                    <button @click="paymentMethod = 'transfer'" :class="paymentMethod === 'transfer' ? 'bg-[#2C1810] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="py-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+                                        <i class="fa-solid fa-qrcode"></i> Chuyển khoản
+                                    </button>
+                                    <button @click="paymentMethod = 'card'" :class="paymentMethod === 'card' ? 'bg-[#2C1810] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="py-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+                                        <i class="fa-solid fa-credit-card"></i> Thẻ NH
+                                    </button>
+                                </div>
+                            </div>
+
+                            <template x-if="paymentMethod === 'transfer'">
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-center space-y-1">
+                                    <p class="text-[11px] font-bold text-amber-900">Quét mã QR chuyển khoản nhanh</p>
+                                    <div class="bg-white p-2 w-24 h-24 mx-auto rounded-lg shadow-inner flex items-center justify-center border">
+                                        <i class="fa-solid fa-qrcode text-4xl text-gray-800"></i>
+                                    </div>
+                                    <p class="text-[10px] text-gray-600">Nội dung: <span class="font-bold">TT COFFEE</span></p>
+                                </div>
+                            </template>
+
+                            <div class="border-t pt-3 space-y-2 text-xs">
+                                <div class="flex justify-between items-center text-gray-500">
+                                    <span>Tạm tính:</span>
+                                    <span class="font-semibold text-gray-800" x-text="cashierCartTotal.toLocaleString() + ' đ'"></span>
+                                </div>
+                                <template x-if="cashierAppliedCoupon">
+                                    <div class="flex justify-between items-center text-rose-600">
+                                        <span>Giảm giá:</span>
+                                        <span class="font-semibold" x-text="'- ' + cashierDiscountAmount.toLocaleString() + ' đ'"></span>
+                                    </div>
+                                </template>
+                                <div class="flex justify-between items-center font-extrabold text-sm pt-1 border-t">
+                                    <span>Tổng thanh toán:</span>
+                                    <span class="text-amber-900 text-base" x-text="cashierFinalTotal.toLocaleString() + ' đ'"></span>
+                                </div>
+
+                                <button @click="confirmCashierPayment" :disabled="cashierCart.length === 0" class="w-full bg-emerald-700 text-white py-3 rounded-xl text-xs font-bold hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-400 shadow-md flex items-center justify-center gap-2 mt-2">
+                                    <i class="fa-solid fa-circle-check"></i> Xác Nhận Thanh Toán & In Bill
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 3. GIAO DIỆN PHA CHẾ ================= -->
+                <div x-show="currentRole === 'barista'" class="space-y-6">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <h2 class="text-xl font-bold text-[#2C1810] flex items-center">
+                            <i class="fa-solid fa-blender text-amber-600 mr-2.5"></i> Màn Hình Xử Lý Pha Chế (Barista)
+                        </h2>
+                        <div class="flex space-x-2 bg-gray-100 p-1 rounded-xl text-xs font-semibold">
+                            <button @click="baristaTab = 'orders'" :class="baristaTab === 'orders' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg transition">Đơn hàng chờ</button>
+                            <button @click="baristaTab = 'stockout'" :class="baristaTab === 'stockout' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg transition">Báo hết hàng / Tình trạng món</button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3.1: ĐƠN HÀNG CHỜ PHA CHẾ -->
+                    <div x-show="baristaTab === 'orders'" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                        <h3 class="font-bold text-base text-gray-800 border-b pb-3">Đơn Đang Chờ Pha Chế</h3>
+                        <div class="space-y-3">
+                            <template x-if="activeOrders.length === 0">
+                                <p class="text-center text-gray-400 text-xs py-6">Hiện không có đơn hàng nào cần pha chế.</p>
+                            </template>
+                            <template x-for="(order, index) in activeOrders" :key="order.id">
+                                <div class="border border-amber-200/60 p-4 rounded-2xl bg-amber-50/30 flex justify-between items-center">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-extrabold text-amber-900 text-sm" x-text="'Đơn #' + order.id"></span>
+                                            <span class="text-[10px] bg-amber-200/60 text-amber-900 font-bold px-2 py-0.5 rounded-full">Chờ xử lý</span>
+                                        </div>
+                                        <p class="text-sm font-semibold text-gray-800 mt-1.5" x-text="order.itemsSummary"></p>
+                                    </div>
+                                    <button @click="completeOrder(index)" class="bg-[#2C1810] text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-amber-900 shadow-sm transition">Hoàn tất</button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3.2: BÁO HẾT HÀNG -->
+                    <div x-show="baristaTab === 'stockout'" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <div>
+                                <h3 class="font-bold text-base text-gray-800">Quản Lý Tình Trạng Nguyên Liệu / Món Tại Quầy Bar</h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Bấm nút để khóa ngay món khi quầy hết nguyên liệu pha chế</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[500px] overflow-y-auto pr-2">
+                            <template x-for="item in menuList" :key="item.id">
+                                <div class="border border-gray-100 p-3.5 rounded-xl flex items-center justify-between gap-3 bg-gray-50/50">
+                                    <div class="flex items-center space-x-3 overflow-hidden">
+                                        <img :src="item.image" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">
+                                        <div class="truncate">
+                                            <h4 class="font-bold text-xs text-gray-800 truncate" x-text="item.name"></h4>
+                                            <span class="text-[10px] font-semibold" :class="item.status === 'available' ? 'text-emerald-600' : 'text-rose-500 font-bold'" x-text="item.status === 'available' ? '● Còn nguyên liệu' : '✕ Báo hết hàng'"></span>
+                                        </div>
+                                    </div>
+                                    <button @click="toggleItemStatus(item)" 
+                                            :class="item.status === 'available' ? 'bg-rose-500 hover:bg-rose-600 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'" 
+                                            class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm flex-shrink-0" 
+                                            x-text="item.status === 'available' ? 'Báo hết' : 'Có lại'">
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 4. GIAO DIỆN QUẢN LÝ ================= -->
+                <div x-show="currentRole === 'manager'" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        <div>
+                            <h2 class="text-xl font-bold text-[#2C1810] flex items-center">
+                                <i class="fa-solid fa-user-tie text-amber-600 mr-2.5"></i> Bảng Điều Hành Quản Lý
+                            </h2>
+                            <p class="text-xs text-gray-500 mt-0.5">Quản trị toàn diện doanh thu, thực đơn, khuyến mãi, nhân sự và kho nguyên liệu</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-xl">
+                            <button @click="managerTab = 'revenue'" :class="managerTab === 'revenue' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition">Doanh thu</button>
+                            <button @click="managerTab = 'menu'" :class="managerTab === 'menu' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition">Thực đơn</button>
+                            <button @click="managerTab = 'inventory'" :class="managerTab === 'inventory' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition">Kho hàng</button>
+                            <button @click="managerTab = 'coupons'" :class="managerTab === 'coupons' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition">Khuyến mãi</button>
+                            <button @click="managerTab = 'staff'" :class="managerTab === 'staff' ? 'bg-[#2C1810] text-white shadow' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-1.5 rounded-lg font-semibold text-xs transition">Nhân sự</button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4.1: THỐNG KÊ DOANH THU & XUẤT HÓA ĐƠN BÁO CÁO -->
+                    <div x-show="managerTab === 'revenue'" class="space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tổng Doanh Thu Tổng Hợp</p>
+                                    <h3 class="text-2xl font-extrabold text-[#2C1810] mt-1" x-text="totalRevenueToday.toLocaleString() + ' đ'"></h3>
+                                </div>
+                                <div class="bg-amber-100 text-amber-800 p-3 rounded-xl"><i class="fa-solid fa-wallet text-xl"></i></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Số Đơn Hàng Thành Công</p>
+                                    <h3 class="text-2xl font-extrabold text-[#2C1810] mt-1" x-text="orders.length + ' đơn'"></h3>
+                                </div>
+                                <div class="bg-emerald-100 text-emerald-800 p-3 rounded-xl"><i class="fa-solid fa-receipt text-xl"></i></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Khách Hàng Thành Viên</p>
+                                    <h3 class="text-2xl font-extrabold text-[#2C1810] mt-1">348 Thành viên</h3>
+                                </div>
+                                <div class="bg-blue-100 text-blue-800 p-3 rounded-xl"><i class="fa-solid fa-users text-xl"></i></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                <h3 class="font-bold text-base text-gray-800">Lịch sử giao dịch hệ thống gần đây</h3>
+                                <button @click="exportRevenueInvoice" class="bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-emerald-600 transition shadow-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-file-arrow-down"></i> Xuất Hóa Đơn Doanh Thu (Tải Báo Cáo)
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-gray-50 text-gray-500 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3 rounded-l-xl">Mã đơn</th>
+                                            <th class="p-3">Ngày</th>
+                                            <th class="p-3">Sản phẩm</th>
+                                            <th class="p-3">Hình thức</th>
+                                            <th class="p-3">Tổng tiền</th>
+                                            <th class="p-3 rounded-r-xl">Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                        <template x-for="order in orders" :key="order.id">
+                                            <tr>
+                                                <td class="p-3 font-bold text-amber-900" x-text="'#' + order.id"></td>
+                                                <td class="p-3 text-gray-500" x-text="order.date"></td>
+                                                <td class="p-3 font-medium text-gray-800" x-text="order.itemsSummary"></td>
+                                                <td class="p-3">
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="order.paymentMethod === 'cash' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'" x-text="order.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'"></span>
+                                                </td>
+                                                <td class="p-3 font-extrabold text-gray-900" x-text="order.total.toLocaleString() + ' đ'"></td>
+                                                <td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-bold" x-text="order.status"></span></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4.2: QUẢN LÝ THỰC ĐƠN -->
+                    <div x-show="managerTab === 'menu'" class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                            <div class="flex justify-between items-center">
+                                <h3 class="font-bold text-base text-gray-800">Quản Lý Trạng Thái & Giá Thực Đơn</h3>
+                                <span class="text-xs text-gray-500" x-text="'Tổng số: ' + menuList.length + ' món'"></span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2">
+                                <template x-for="item in menuList" :key="item.id">
+                                    <div class="border border-gray-100 p-4 rounded-xl flex items-center justify-between gap-4 bg-gray-50/50">
+                                        <div class="flex items-center space-x-3">
+                                            <img :src="item.image" class="w-12 h-12 rounded-lg object-cover">
+                                            <div>
+                                                <h4 class="font-bold text-sm text-gray-800" x-text="item.name"></h4>
+                                                <p class="text-xs font-semibold text-amber-700" x-text="item.price.toLocaleString() + ' đ'"></p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <button @click="toggleItemStatus(item)" :class="item.status === 'available' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm" x-text="item.status === 'available' ? 'Còn hàng' : 'Hết hàng'"></button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4.3: QUẢN LÝ KHO NGUYÊN LIỆU -->
+                    <div x-show="managerTab === 'inventory'" class="space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4 h-fit">
+                                <h3 class="font-bold text-base text-gray-800 border-b pb-3"><i class="fa-solid fa-boxes-stacked text-amber-600 mr-2"></i> Nhập Nguyên Liệu Mới</h3>
+                                <form @submit.prevent="addNewInventoryItem" class="space-y-3 text-xs">
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Tên nguyên liệu</label>
+                                        <input type="text" x-model="newIngName" placeholder="VD: Hạt dẻ cười, Bột cacao..." required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Số lượng tồn</label>
+                                        <input type="number" x-model="newIngQuantity" placeholder="VD: 15" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Đơn vị tính</label>
+                                        <input type="text" x-model="newIngUnit" placeholder="VD: Kg, Hộp, Thùng, Lít..." required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <button type="submit" class="w-full bg-[#2C1810] text-white py-3 rounded-xl font-bold hover:bg-amber-900 transition shadow-md mt-2">
+                                        <i class="fa-solid fa-plus mr-1"></i> Thêm Vào Kho
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                                <div class="flex justify-between items-center border-b pb-3">
+                                    <h3 class="font-bold text-base text-gray-800">Tình Trạng Tồn Kho Nguyên Liệu</h3>
+                                    <span class="text-xs text-gray-500" x-text="'Tổng: ' + inventoryList.length + ' loại'"></span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[440px] overflow-y-auto pr-1">
+                                    <template x-for="(ing, idx) in inventoryList" :key="ing.id">
+                                        <div class="border border-gray-100 p-4 rounded-xl bg-gray-50/50 flex justify-between items-center">
+                                            <div>
+                                                <h4 class="font-bold text-sm text-gray-800" x-text="ing.name"></h4>
+                                                <p class="text-xs text-gray-500 mt-0.5">Tồn kho: <span class="font-extrabold text-amber-900" x-text="ing.quantity + ' ' + ing.unit"></span></p>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <button @click="updateInventoryQty(ing, 5)" title="Nhập thêm 5 đơn vị" class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold hover:bg-amber-200 transition">+5</button>
+                                                <button @click="deleteInventoryItem(idx)" title="Xóa nguyên liệu" class="text-rose-400 hover:text-rose-600 p-2 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4.4: QUẢN LÝ MÃ KHUYẾN MÃI -->
+                    <div x-show="managerTab === 'coupons'" class="space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4 h-fit">
+                                <h3 class="font-bold text-base text-gray-800 border-b pb-3">Tạo Mã Khuyến Mãi Mới</h3>
+                                <form @submit.prevent="addNewCoupon" class="space-y-3 text-xs">
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Mã Code</label>
+                                        <input type="text" x-model="newCouponCode" placeholder="VD: SALE50K" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Loại giảm giá</label>
+                                        <select x-model="newCouponType" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            <option value="fixed">Số tiền cố định (VNĐ)</option>
+                                            <option value="percent">Phần trăm (%)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 uppercase mb-1">Giá trị giảm</label>
+                                        <input type="number" x-model="newCouponValue" placeholder="VD: 20000 hoặc 15" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <button type="submit" class="w-full bg-[#2C1810] text-white py-3 rounded-xl font-bold hover:bg-amber-900 transition shadow-md mt-2">
+                                        <i class="fa-solid fa-plus mr-1"></i> Thêm Mã Khuyến Mãi
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                                <h3 class="font-bold text-base text-gray-800 border-b pb-3">Danh Sách Mã Đang Hoạt Động</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <template x-for="(coupon, idx) in availableCoupons" :key="coupon.code">
+                                        <div class="bg-amber-50/50 border border-amber-200/80 p-4 rounded-xl flex justify-between items-center">
+                                            <div>
+                                                <p class="font-extrabold text-amber-900 text-sm" x-text="coupon.code"></p>
+                                                <p class="text-xs text-gray-600 mt-0.5" x-text="coupon.type === 'fixed' ? 'Giảm: ' + coupon.value.toLocaleString() + ' đ' : 'Giảm: ' + coupon.value + '%'"></p>
+                                            </div>
+                                            <button @click="deleteCoupon(idx)" class="text-rose-400 hover:text-rose-600 p-2 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4.5: QUẢN LÝ NHÂN SỰ -->
+                    <div x-show="managerTab === 'staff'" class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                            <div class="flex justify-between items-center border-b pb-3">
+                                <h3 class="font-bold text-base text-gray-800">Danh Sách Nhân Viên Cửa Hàng</h3>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <template x-for="staff in staffList" :key="staff.id">
+                                    <div class="border border-gray-100 p-4 rounded-2xl bg-gray-50/50 space-y-2">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <h4 class="font-bold text-gray-800 text-sm" x-text="staff.name"></h4>
+                                                <span class="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-bold uppercase mt-1 inline-block" x-text="staff.role"></span>
+                                            </div>
+                                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                                        </div>
+                                        <p class="text-xs text-gray-500">Ca trực: <span class="font-semibold text-gray-700" x-text="staff.shift"></span></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </main>
+        </div>
+
+        <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500 mt-10">
+            <p>&copy; 2026 Luxury Coffee Management System. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- App Script Logic -->
+    <script>
+        function cafeApp() {
+            return {
+                isLoggedIn: false,
+                loginRole: 'customer',
+                loginUsername: '',
+                loginPassword: '',
+                currentRole: 'customer',
+                customerTab: 'menu',
+                managerTab: 'revenue',
+                baristaTab: 'orders',
+
+                userPoints: 120,
+                appliedCoupon: null,
+                cashierAppliedCoupon: null,
+                paymentMethod: 'cash',
+                customerPaymentMethod: 'cash',
+
+                // Form thêm mã khuyến mãi mới
+                newCouponCode: '',
+                newCouponType: 'fixed',
+                newCouponValue: '',
+
+                // Form thêm kho nguyên liệu mới
+                newIngName: '',
+                newIngQuantity: '',
+                newIngUnit: '',
+
+                availableCoupons: [
+                    { code: 'GIAM10K', type: 'fixed', value: 10000 },
+                    { code: 'VIP20', type: 'percent', value: 20 },
+                    { code: 'FREESHIP', type: 'fixed', value: 15000 }
+                ],
+
+                // Dữ liệu kho nguyên liệu
+                inventoryList: [
+                    { id: 1, name: 'Hạt cà phê Arabica', quantity: 25, unit: 'Kg' },
+                    { id: 2, name: 'Sữa đặc có đường', quantity: 40, unit: 'Hộp' },
+                    { id: 3, name: 'Sữa tươi thanh trùng', quantity: 30, unit: 'Lít' },
+                    { id: 4, name: 'Trà đen nguyên chất', quantity: 12, unit: 'Kg' },
+                    { id: 5, name: 'Syrup Đào', quantity: 8, unit: 'Chai' },
+                    { id: 6, name: 'Trân châu đen', quantity: 15, unit: 'Kg' }
+                ],
+
+                staffList: [
+                    { id: 1, name: 'Nguyễn Văn Thu Ngân', role: 'Thu ngân', shift: 'Ca Sáng (06:00 - 14:00)' },
+                    { id: 2, name: 'Trần Thị Pha Chế', role: 'Pha chế', shift: 'Ca Chiều (14:00 - 22:00)' },
+                    { id: 3, name: 'Lê Hoàng Quản Lý', role: 'Quản lý', shift: 'Cả ngày' }
+                ],
+
+                menuList: [
+                    { id: 1, name: 'Cà phê đen đá', category: 'Cà phê', price: 25000, status: 'available', image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=500&q=80' },
+                    { id: 2, name: 'Cà phê sữa đá', category: 'Cà phê', price: 29000, status: 'available', image: 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=500&q=80' },
+                    { id: 3, name: 'Bạc xỉu đá', category: 'Cà phê', price: 32000, status: 'available', image: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80' },
+                    { id: 4, name: 'Espresso nguyên chất', category: 'Cà phê máy', price: 35000, status: 'available', image: 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?auto=format&fit=crop&w=500&q=80' },
+                    { id: 5, name: 'Cappuccino nóng', category: 'Cà phê máy', price: 45000, status: 'available', image: 'https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=500&q=80' },
+                    { id: 6, name: 'Latte Macchiato', category: 'Cà phê máy', price: 45000, status: 'available', image: 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=500&q=80' },
+                    { id: 7, name: 'Mocha đá xay', category: 'Cà phê máy', price: 50000, status: 'available', image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=500&q=80' },
+                    { id: 8, name: 'Trà đào cam sả', category: 'Trà trái cây', price: 42000, status: 'available', image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=500&q=80' },
+                    { id: 9, name: 'Trà tắc mật ong', category: 'Trà trái cây', price: 30000, status: 'available', image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=500&q=80' },
+                    { id: 10, name: 'Trà vải thiều', category: 'Trà trái cây', price: 42000, status: 'available', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80' },
+                    { id: 11, name: 'Trà sữa truyền thống', category: 'Trà sữa', price: 38000, status: 'available', image: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=500&q=80' },
+                    { id: 12, name: 'Trà sữa trân châu đường đen', category: 'Trà sữa', price: 45000, status: 'available', image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80' },
+                    { id: 13, name: 'Trà sữa matcha', category: 'Trà sữa', price: 45000, status: 'available', image: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=500&q=80' },
+                    { id: 14, name: 'Sinh tố bơ dừa', category: 'Sinh tố', price: 48000, status: 'available', image: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=500&q=80' },
+                    { id: 15, name: 'Sinh tố xoài tươi', category: 'Sinh tố', price: 45000, status: 'available', image: 'https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?auto=format&fit=crop&w=500&q=80' },
+                    { id: 16, name: 'Nước ép cam nguyên chất', category: 'Nước ép', price: 40000, status: 'available', image: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=500&q=80' },
+                    { id: 17, name: 'Nước ép táo dứa', category: 'Nước ép', price: 40000, status: 'available', image: 'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=500&q=80' },
+                    { id: 18, name: 'Soda Blue Hawaii', category: 'Soda', price: 38000, status: 'available', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80' },
+                    { id: 19, name: 'Soda chanh tươi', category: 'Soda', price: 35000, status: 'available', image: 'https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=500&q=80' },
+                    { id: 20, name: 'Cacao sữa đá', category: 'Đồ uống khác', price: 38000, status: 'available', image: 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=500&q=80' }
+                ],
+
+                cart: [],
+                cashierCart: [],
+                orders: [
+                    { id: 101, date: '2026-07-31', itemsSummary: 'Cà phê sữa đá (x2)', paymentMethod: 'cash', total: 58000, status: 'Hoàn tất', pointsEarned: 5 }
+                ],
+                activeOrders: [
+                    { id: 102, itemsSummary: 'Trà đào cam sả (x1)', status: 'Đang chờ' }
+                ],
+
+                handleLogin() {
+                    this.currentRole = this.loginRole;
+                    this.isLoggedIn = true;
+                },
+
+                logout() {
+                    this.isLoggedIn = false;
+                    this.loginUsername = '';
+                    this.loginPassword = '';
+                },
+
+                getRoleDisplayName() {
+                    switch(this.currentRole) {
+                        case 'customer': return 'Khách hàng';
+                        case 'cashier': return 'Nhân viên thu ngân';
+                        case 'barista': return 'Nhân viên pha chế';
+                        case 'manager': return 'Quản lý cửa hàng';
+                        default: return 'Người dùng';
+                    }
+                },
+
+                selectCoupon(coupon, role) {
+                    if (role === 'customer') {
+                        this.appliedCoupon = coupon;
+                    } else {
+                        this.cashierAppliedCoupon = coupon;
+                    }
+                },
+
+                // Khách hàng
+                addToCart(item) {
+                    let existing = this.cart.find(i => i.id === item.id);
+                    if (existing) { existing.quantity++; } 
+                    else { this.cart.push({ ...item, quantity: 1 }); }
+                },
+                removeFromCart(index) { this.cart.splice(index, 1); },
+                get cartTotal() { return this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0); },
+                get discountAmount() {
+                    if (!this.appliedCoupon) return 0;
+                    if (this.appliedCoupon.type === 'fixed') return Math.min(this.appliedCoupon.value, this.cartTotal);
+                    if (this.appliedCoupon.type === 'percent') return (this.cartTotal * this.appliedCoupon.value) / 100;
+                    return 0;
+                },
+                get finalTotal() { let t = this.cartTotal - this.discountAmount; return t > 0 ? t : 0; },
+                get pointsToEarn() { return Math.floor(this.finalTotal / 10000); },
+                checkoutCustomer() {
+                    let total = this.finalTotal;
+                    let earned = this.pointsToEarn;
+                    let summary = this.cart.map(i => i.name + ' (x' + i.quantity + ')').join(', ');
+                    let newOrder = { 
+                        id: Math.floor(Math.random() * 900) + 103, 
+                        date: new Date().toISOString().slice(0, 10), 
+                        itemsSummary: summary, 
+                        paymentMethod: this.customerPaymentMethod,
+                        total: total, 
+                        status: 'Hoàn tất', 
+                        pointsEarned: earned 
+                    };
+                    this.orders.unshift(newOrder);
+                    this.activeOrders.push({ id: newOrder.id, itemsSummary: summary, status: 'Đang chờ' });
+                    this.userPoints += earned;
+                    alert('Đặt hàng thành công với hình thức thanh toán: ' + (this.customerPaymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản QR') + '!');
+                    this.cart = [];
+                    this.appliedCoupon = null;
+                    this.customerTab = 'history';
+                },
+
+                // Thu ngân
+                addToCashierCart(item) {
+                    let existing = this.cashierCart.find(i => i.id === item.id);
+                    if (existing) { existing.quantity++; } 
+                    else { this.cashierCart.push({ ...item, quantity: 1 }); }
+                },
+                get cashierCartTotal() { return this.cashierCart.reduce((sum, item) => sum + (item.price * item.quantity), 0); },
+                get cashierDiscountAmount() {
+                    if (!this.cashierAppliedCoupon) return 0;
+                    if (this.cashierAppliedCoupon.type === 'fixed') return Math.min(this.cashierAppliedCoupon.value, this.cashierCartTotal);
+                    if (this.cashierAppliedCoupon.type === 'percent') return (this.cashierCartTotal * this.cashierAppliedCoupon.value) / 100;
+                    return 0;
+                },
+                get cashierFinalTotal() { let t = this.cashierCartTotal - this.cashierDiscountAmount; return t > 0 ? t : 0; },
+                confirmCashierPayment() {
+                    let summary = this.cashierCart.map(i => i.name + ' (x' + i.quantity + ')').join(', ');
+                    let newOrder = { 
+                        id: Math.floor(Math.random() * 900) + 200, 
+                        date: new Date().toISOString().slice(0, 10), 
+                        itemsSummary: summary, 
+                        paymentMethod: this.paymentMethod,
+                        total: this.cashierFinalTotal, 
+                        status: 'Hoàn tất', 
+                        pointsEarned: Math.floor(this.cashierFinalTotal / 10000) 
+                    };
+                    this.orders.unshift(newOrder);
+                    alert('Thanh toán thành công qua hình thức: ' + (this.paymentMethod === 'cash' ? 'Tiền mặt' : this.paymentMethod === 'transfer' ? 'Chuyển khoản QR' : 'Thẻ ngân hàng') + '!');
+                    this.cashierCart = [];
+                    this.cashierAppliedCoupon = null;
+                },
+
+                // Pha chế
+                completeOrder(index) {
+                    this.activeOrders.splice(index, 1);
+                    alert('Đã hoàn tất pha chế đơn hàng!');
+                },
+
+                // Quản lý & Thay đổi trạng thái món
+                get totalRevenueToday() {
+                    return this.orders.reduce((sum, order) => sum + order.total, 0);
+                },
+                toggleItemStatus(item) {
+                    item.status = item.status === 'available' ? 'unavailable' : 'available';
+                },
+                addNewCoupon() {
+                    if(!this.newCouponCode || !this.newCouponValue) return;
+                    this.availableCoupons.push({
+                        code: this.newCouponCode.toUpperCase(),
+                        type: this.newCouponType,
+                        value: Number(this.newCouponValue)
+                    });
+                    alert('Đã thêm mã khuyến mãi thành công!');
+                    this.newCouponCode = '';
+                    this.newCouponValue = '';
+                },
+                deleteCoupon(index) {
+                    this.availableCoupons.splice(index, 1);
+                },
+                // Chức năng Kho
+                addNewInventoryItem() {
+                    if(!this.newIngName || !this.newIngQuantity || !this.newIngUnit) return;
+                    this.inventoryList.push({
+                        id: Date.now(),
+                        name: this.newIngName,
+                        quantity: Number(this.newIngQuantity),
+                        unit: this.newIngUnit
+                    });
+                    alert('Đã thêm nguyên liệu mới vào kho thành công!');
+                    this.newIngName = '';
+                    this.newIngQuantity = '';
+                    this.newIngUnit = '';
+                },
+                updateInventoryQty(ing, amount) {
+                    ing.quantity += amount;
+                },
+                deleteInventoryItem(index) {
+                    this.inventoryList.splice(index, 1);
+                },
+                // Chức năng Xuất hóa đơn doanh thu
+                exportRevenueInvoice() {
+                    let reportContent = "=== HÓA ĐƠN TỔNG HỢP DOANH THU - LUXURY COFFEE ===\n";
+                    reportContent += "Ngày xuất báo cáo: " + new Date().toLocaleString() + "\n";
+                    reportContent += "Tổng số đơn hàng thành công: " + this.orders.length + "\n";
+                    reportContent += "Tổng doanh thu: " + this.totalRevenueToday.toLocaleString() + " VNĐ\n";
+                    reportContent += "---------------------------------------------------\n";
+                    reportContent += "CHI TIẾT CÁC GIAO DỊCH:\n";
+                    this.orders.forEach((ord, idx) => {
+                        reportContent += `${idx + 1}. Đơn #${ord.id} | Ngày: ${ord.date} | Món: ${ord.itemsSummary} | Hình thức: ${ord.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'} | Tổng: ${ord.total.toLocaleString()}đ | Trạng thái: ${ord.status}\n`;
+                    });
+                    reportContent += "==================================================-\n";
+
+                    let blob = new Blob([reportContent], { type: 'text/plain;charset=utf-8' });
+                    let link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `Bao_Cao_Doanh_Thu_${new Date().toISOString().slice(0, 10)}.txt`;
+                    link.click();
+                    
+                    alert('Đã xuất và tải xuống hóa đơn/báo cáo doanh thu thành công!');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
